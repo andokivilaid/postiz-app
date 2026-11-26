@@ -72,7 +72,12 @@ class ImagesSlidesParams {
   available:
     !!process.env.ELEVENSLABS_API_KEY &&
     UploadFactory.processorEnabled() &&
-    !!process.env.OPENAI_API_KEY &&
+    // PATCH:gemini — OpenAI or Gemini satisfies the LLM requirement
+    (!!process.env.OPENAI_API_KEY ||
+      ((process.env.LLM_PROVIDER || '').toLowerCase() === 'gemini' &&
+        !!(
+          process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GEMINI_API_KEY
+        ))) &&
     !!process.env.FAL_KEY,
 })
 export class ImagesSlides extends VideoAbstract<ImagesSlidesParams> {

@@ -3,6 +3,10 @@ import OpenAI from 'openai';
 import { shuffle } from 'lodash';
 import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
+// PATCH:gemini
+import { isGeminiConfigured } from '@gitroom/nestjs-libraries/patches/gemini/gemini.config';
+import { GeminiImageService } from '@gitroom/nestjs-libraries/patches/gemini/gemini.image.service';
+import { GeminiLlmService } from '@gitroom/nestjs-libraries/patches/gemini/gemini.llm.service';
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
@@ -76,6 +80,11 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   }
 
   async generateImage(prompt: string, isVertical = false) {
+    // PATCH:gemini — prefer Gemini image models when configured
+    if (isGeminiConfigured()) {
+      return new GeminiImageService().generateImage(prompt, isVertical);
+    }
+
     // gpt-image models always return base64 (b64_json) and do not accept the
     // `response_format` parameter, unlike the deprecated dall-e-3.
     const generate = (
@@ -94,6 +103,11 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   }
 
   async generatePromptForPicture(prompt: string) {
+    // PATCH:gemini
+    if (isGeminiConfigured()) {
+      return new GeminiLlmService().generatePromptForPicture(prompt);
+    }
+
     return (
       (
         await openai.chat.completions.parse({

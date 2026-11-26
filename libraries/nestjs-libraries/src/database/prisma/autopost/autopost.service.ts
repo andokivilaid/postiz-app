@@ -6,7 +6,6 @@ import { END, START, StateGraph } from '@langchain/langgraph';
 import { AutoPost, Integration } from '@prisma/client';
 import { BaseMessage } from '@langchain/core/messages';
 import striptags from 'striptags';
-import { ChatOpenAI } from '@langchain/openai';
 import { JSDOM } from 'jsdom';
 import { z } from 'zod';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
@@ -22,6 +21,8 @@ import {
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
+// PATCH:gemini
+import { getLlmClient } from '@gitroom/nestjs-libraries/patches/gemini/get.llm.client';
 const parser = new Parser();
 
 interface WorkflowChannelsState {
@@ -38,10 +39,8 @@ interface WorkflowChannelsState {
   };
 }
 
-const model = new ChatOpenAI({
-  apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
-  model: 'gpt-6.2-sol',
-});
+// PATCH:gemini — OpenAI or Gemini via shared factory
+const model = getLlmClient();
 
 const generateContent = z.object({
   socialMediaPostContent: z

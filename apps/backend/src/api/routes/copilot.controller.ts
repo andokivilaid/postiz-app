@@ -10,7 +10,6 @@ import {
 } from '@nestjs/common';
 import {
   CopilotRuntime,
-  OpenAIAdapter,
   copilotRuntimeNodeHttpEndpoint,
 } from '@copilotkit/runtime';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
@@ -22,6 +21,11 @@ import { Request, Response } from 'express';
 import { RequestContext } from '@mastra/core/di';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { AuthorizationActions, Sections } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
+// PATCH:gemini
+import {
+  createCopilotServiceAdapter,
+  isCopilotLlmReady,
+} from '@gitroom/nestjs-libraries/patches/gemini/gemini.copilot.adapter';
 
 export type ChannelsContext = {
   integrations: string;
@@ -47,11 +51,9 @@ export class CopilotController {
   ) {}
   @Post('/chat')
   chatAgent(@Req() req: Request, @Res() res: Response) {
-    if (
-      process.env.OPENAI_API_KEY === undefined ||
-      process.env.OPENAI_API_KEY === ''
-    ) {
-      Logger.warn('OpenAI API key not set, chat functionality will not work');
+    // PATCH:gemini — OpenAI or Gemini
+    if (!isCopilotLlmReady()) {
+      Logger.warn('LLM API key not set, chat functionality will not work');
       return;
     }
 
@@ -59,9 +61,7 @@ export class CopilotController {
       endpoint: '/copilot/chat',
       cors: copilotCors(),
       runtime: new CopilotRuntime(),
-      serviceAdapter: new OpenAIAdapter({
-        model: 'gpt-6.2-sol',
-      }),
+      serviceAdapter: createCopilotServiceAdapter(),
     });
 
     return copilotRuntimeHandler(req, res);
@@ -74,11 +74,9 @@ export class CopilotController {
     @Res() res: Response,
     @GetOrgFromRequest() organization: Organization
   ) {
-    if (
-      process.env.OPENAI_API_KEY === undefined ||
-      process.env.OPENAI_API_KEY === ''
-    ) {
-      Logger.warn('OpenAI API key not set, chat functionality will not work');
+    // PATCH:gemini — OpenAI or Gemini
+    if (!isCopilotLlmReady()) {
+      Logger.warn('LLM API key not set, chat functionality will not work');
       return;
     }
     const mastra = await this._mastraService.mastra();
@@ -105,9 +103,7 @@ export class CopilotController {
       endpoint: '/copilot/agent',
       cors: copilotCors(),
       runtime,
-      serviceAdapter: new OpenAIAdapter({
-        model: 'gpt-6.2-sol',
-      }),
+      serviceAdapter: createCopilotServiceAdapter(),
     });
 
     return copilotRuntimeHandler(req, res);
