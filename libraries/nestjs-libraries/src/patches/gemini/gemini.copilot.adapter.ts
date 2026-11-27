@@ -16,8 +16,7 @@ export function createCopilotServiceAdapter() {
     });
     return new OpenAIAdapter({
       model: geminiTextModel(),
-      // @ts-expect-error CopilotKit accepts a custom OpenAI client
-      openai,
+      openai: openai as never,
     });
   }
 
